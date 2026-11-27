@@ -1,20 +1,14 @@
-# ============================================================
-# NCERT Math Model Evaluation Script
-# ============================================================
+# Evaluation of the NCERT maths model
 # Evaluates fine-tuned model on:
 # 1. Held-out NCERT problems (if available)
 # 2. GSM8K test (zero-shot)
 # 3. MATH test (zero-shot)
 
-# ============================================================
-# CELL 1: INSTALL DEPENDENCIES
-# ============================================================
+# Cell 1: install dependencies
 
 !pip install -q unsloth transformers datasets torch evaluate
 
-# ============================================================
-# CELL 2: MOUNT DRIVE & LOAD MODEL
-# ============================================================
+# Cell 2: mount Drive and load the model
 
 from google.colab import drive
 drive.mount('/content/drive')
@@ -36,12 +30,10 @@ model, tokenizer = FastLanguageModel.from_pretrained(
 )
 
 FastLanguageModel.for_inference(model)
-print(f"✓ Loaded model from {MODEL_PATH}")
+print(f"Loaded model from {MODEL_PATH}")
 
 
-# ============================================================
-# CELL 3: EVALUATION FUNCTIONS
-# ============================================================
+# Cell 3: evaluation functions
 
 def extract_final_answer(text):
     """Extract the final numeric answer from model response."""
@@ -150,14 +142,12 @@ def evaluate_dataset(model, tokenizer, dataset_name, dataset, max_samples=100):
             continue
     
     accuracy = correct / total * 100 if total > 0 else 0
-    print(f"\n✅ Final {dataset_name} Accuracy: {accuracy:.1f}% ({correct}/{total})")
+    print(f"\nFinal {dataset_name} Accuracy: {accuracy:.1f}% ({correct}/{total})")
     
     return accuracy
 
 
-# ============================================================
-# CELL 4: EVALUATE ON GSM8K (Zero-Shot)
-# ============================================================
+# Cell 4: evaluate on GSM8K (zero-shot)
 
 print("Loading GSM8K test set...")
 gsm8k_test = load_dataset("openai/gsm8k", "main", split="test")
@@ -165,9 +155,7 @@ gsm8k_test = load_dataset("openai/gsm8k", "main", split="test")
 gsm8k_accuracy = evaluate_dataset(model, tokenizer, "GSM8K", gsm8k_test, max_samples=100)
 
 
-# ============================================================
-# CELL 5: EVALUATE ON MATH (Zero-Shot)
-# ============================================================
+# Cell 5: evaluate on MATH (zero-shot)
 
 print("\nLoading MATH test set...")
 math_test = load_dataset("DigitalLearningGmbH/MATH-lighteval", split="test")
@@ -175,9 +163,7 @@ math_test = load_dataset("DigitalLearningGmbH/MATH-lighteval", split="test")
 math_accuracy = evaluate_dataset(model, tokenizer, "MATH", math_test, max_samples=50)
 
 
-# ============================================================
-# CELL 6: EVALUATE ON HELD-OUT NCERT (if available)
-# ============================================================
+# Cell 6: evaluate on held-out NCERT (if available)
 
 # If you have a separate NCERT test set, load it here
 # For now, manual testing:
@@ -199,9 +185,7 @@ for problem in ncert_test_problems:
     print("-" * 40)
 
 
-# ============================================================
-# CELL 7: SAVE RESULTS
-# ============================================================
+# Cell 7: save results
 
 results = {
     "gsm8k_accuracy": gsm8k_accuracy,
@@ -213,11 +197,11 @@ results_file = "/content/drive/MyDrive/ncert_math_qwen_finetune/eval_results.jso
 with open(results_file, "w") as f:
     json.dump(results, f, indent=2)
 
-print(f"\n✅ Results saved to {results_file}")
+print(f"\nResults saved to {results_file}")
 print(f"\nSummary:")
 print(f"  - GSM8K Accuracy: {gsm8k_accuracy:.1f}%")
 print(f"  - MATH Accuracy: {math_accuracy:.1f}%")
-print(f"\n📊 What to look for:")
-print(f"  ✓ GSM8K ≈ baseline or slightly ↑")
-print(f"  ✓ MATH not degraded")
-print(f"  ✓ NCERT style responses look good")
+print(f"\nWhat to look for:")
+print(f"  - GSM8K about the same as the baseline, or slightly higher")
+print(f"  - MATH not degraded")
+print(f"  - NCERT style responses look good")

@@ -1,6 +1,4 @@
-# ============================================================
-# CELL 1: MOUNT GOOGLE DRIVE
-# ============================================================
+# Cell 1: mount Google Drive
 
 from google.colab import drive
 drive.mount('/content/drive')
@@ -12,16 +10,12 @@ os.makedirs(DRIVE_OUTPUT_DIR, exist_ok=True)
 print(f"Checkpoints will be saved to: {DRIVE_OUTPUT_DIR}")
 
 
-# ============================================================
-# CELL 2: INSTALL DEPENDENCIES
-# ============================================================
+# Cell 2: install dependencies
 
 !pip install -q unsloth transformers datasets accelerate peft trl bitsandbytes
 
 
-# ============================================================
-# CELL 3: LOAD MODEL & SETUP LORA
-# ============================================================
+# Cell 3: load the model and set up LoRA
 
 import torch
 from unsloth import FastLanguageModel
@@ -59,9 +53,7 @@ model = FastLanguageModel.get_peft_model(
 
 
 
-# ============================================================
-# CELL 4: LOAD & FORMAT DATASET
-# ============================================================
+# Cell 4: load and format the dataset
 
 DATASET_ID = "Remithefirst/yoruba-academic-wikipedia-qa"
 dataset = load_dataset(DATASET_ID, split="train")
@@ -81,9 +73,7 @@ def format_example(example):
 dataset = dataset.map(format_example, remove_columns=dataset.column_names)
 
 
-# ============================================================
-# CELL 5: TRAIN THE MODEL (with Drive backup)
-# ============================================================
+# Cell 5: train the model (with Drive backup)
 
 import os
 from google.colab import drive
@@ -94,13 +84,13 @@ if not os.path.exists('/content/drive/MyDrive'):
 
 DRIVE_OUTPUT_DIR = "/content/drive/MyDrive/yoruba_qwen_finetune"
 os.makedirs(DRIVE_OUTPUT_DIR, exist_ok=True)
-print(f"✓ Checkpoints will save to: {DRIVE_OUTPUT_DIR}")
+print(f"Checkpoints will save to: {DRIVE_OUTPUT_DIR}")
 
 training_args = TrainingArguments(
     per_device_train_batch_size = 2,
     gradient_accumulation_steps = 8,
     warmup_steps = 50,
-    max_steps = 1000,          # ~2–3 epochs for 5k samples
+    max_steps = 1000,          # ~2-3 epochs for 5k samples
     learning_rate = 2e-4,
     fp16 = not torch.cuda.is_bf16_supported(),
     bf16 = torch.cuda.is_bf16_supported(),
@@ -129,12 +119,10 @@ trainer.train()
 # Immediately save after training completes
 model.save_pretrained(f"{DRIVE_OUTPUT_DIR}/final_model")
 tokenizer.save_pretrained(f"{DRIVE_OUTPUT_DIR}/final_model")
-print(f"✓ Model saved to {DRIVE_OUTPUT_DIR}/final_model")
+print(f"Model saved to {DRIVE_OUTPUT_DIR}/final_model")
 
 
-# ============================================================
-# CELL 6: SAVE MODEL TO DRIVE & TEST INFERENCE
-# ============================================================
+# Cell 6: save the model to Drive and test inference
 
 # # Save the final model
 # model.save_pretrained(f"{DRIVE_OUTPUT_DIR}/final_model")

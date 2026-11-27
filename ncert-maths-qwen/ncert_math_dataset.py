@@ -1,12 +1,8 @@
-# ============================================================
-# CELL 1: INSTALL DEPENDENCIES
-# ============================================================
+# Cell 1: install dependencies
 
 !pip install -q datasets huggingface_hub pymupdf python-docx tqdm
 
-# ============================================================
-# CELL 2: MOUNT GOOGLE DRIVE
-# ============================================================
+# Cell 2: mount Google Drive
 
 from google.colab import drive
 drive.mount('/content/drive')
@@ -17,31 +13,27 @@ os.makedirs(DRIVE_DIR, exist_ok=True)
 print(f"Output directory: {DRIVE_DIR}")
 
 
-# ============================================================
-# CELL 3: DOWNLOAD HUGGINGFACE MATH DATASETS
-# ============================================================
+# Cell 3: download the maths datasets from Hugging Face
 
 from datasets import load_dataset
 import random
 
-print("📥 Loading NON-BENCHMARK math datasets from HuggingFace...")
+print("Loading NON-BENCHMARK math datasets from HuggingFace...")
 print("   (Avoiding GSM8K/MATH to prevent benchmark contamination)\n")
 
 # Orca-Math - Synthetic math word problems (NOT a benchmark)
 orca_math = load_dataset("microsoft/orca-math-word-problems-200k", split="train")
-print(f"✓ Orca-Math: {len(orca_math)} samples")
+print(f"Orca-Math: {len(orca_math)} samples")
 
 # MetaMathQA - Large-scale math QA (NOT used for evaluation)
 meta_math = load_dataset("meta-math/MetaMathQA", split="train")
-print(f"✓ MetaMathQA: {len(meta_math)} samples")
+print(f"MetaMathQA: {len(meta_math)} samples")
 
 # Note: Removed GSM8K and MATH to avoid benchmark contamination
-print(f"\n⚠️ GSM8K and MATH datasets excluded (eval benchmarks)")
+print(f"\nGSM8K and MATH datasets excluded (eval benchmarks)")
 
 
-# ============================================================
-# CELL 4: FORMAT ALL DATASETS UNIFORMLY
-# ============================================================
+# Cell 4: put all datasets in one format
 
 """
 Target format:
@@ -59,9 +51,7 @@ def clean_text(text):
     text = re.sub(r'\s+', ' ', text).strip()
     return text
 
-# ============================================================
-# CANONICAL FORMAT - Same for ALL datasets
-# ============================================================
+# One format for all datasets
 # Prevents response-style fragmentation and verbosity drift
 
 CANONICAL_INSTRUCTION = "Solve the following mathematics problem."
@@ -93,17 +83,15 @@ def format_meta_math(example):
         return format_canonical(query, response)
     return None
 
-print("\n📝 Formatting datasets (CURRICULUM ORDER)...\n")
+print("\nFormatting datasets (CURRICULUM ORDER)...\n")
 
-# ============================================================
 # CURRICULUM LEARNING - Do NOT shuffle!
-# Order: MetaMathQA → Orca-Math → NCERT (added later)
-# ============================================================
+# Order: MetaMathQA -> Orca-Math -> NCERT (added later)
 
 curriculum_data = []
 
 # STAGE 1: MetaMathQA - Learn math primitives (30k samples)
-print("📐 Stage 1: MetaMathQA (math primitives)")
+print("Stage 1: MetaMathQA (math primitives)")
 meta_sample = meta_math.select(range(min(30000, len(meta_math))))
 meta_formatted = []
 for ex in meta_sample:
@@ -111,24 +99,22 @@ for ex in meta_sample:
     if result:
         meta_formatted.append(result)
 curriculum_data.extend(meta_formatted)
-print(f"   ✓ {len(meta_formatted)} samples\n")
+print(f"   {len(meta_formatted)} samples\n")
 
 # STAGE 2: Orca-Math - Refine reasoning (50k samples)
-print("🧮 Stage 2: Orca-Math (refine reasoning)")
+print("Stage 2: Orca-Math (refine reasoning)")
 orca_sample = orca_math.select(range(min(50000, len(orca_math))))
 orca_formatted = []
 for ex in orca_sample:
     orca_formatted.append(format_orca_math(ex))
 curriculum_data.extend(orca_formatted)
-print(f"   ✓ {len(orca_formatted)} samples\n")
+print(f"   {len(orca_formatted)} samples\n")
 
-print(f"✅ Total base curriculum: {len(curriculum_data)} samples")
+print(f"Total base curriculum: {len(curriculum_data)} samples")
 print("   (NCERT will be added as final 20-30% after extraction)\n")
 
 
-# ============================================================
-# CELL 5: (OPTIONAL) EXTRACT FROM NCERT FILES (.docx or .pdf)
-# ============================================================
+# Cell 5 (optional): extract from NCERT files (.docx or .pdf)
 """
 Folder structure on Google Drive (supports .docx and .pdf):
 /content/drive/MyDrive/ncert_files/
@@ -147,7 +133,7 @@ NCERT_TEXTBOOKS_DIR = "/content/drive/MyDrive/ncert_files/textbooks"
 NCERT_EXEMPLAR_DIR = "/content/drive/MyDrive/ncert_files/exemplar"
 
 
-# -------------------- File Reading Functions --------------------
+# File reading functions
 
 def extract_text_from_pdf(pdf_path):
     """Extract text from a PDF file."""
@@ -195,11 +181,11 @@ def read_file(file_path):
     elif suffix in ['.docx', '.doc']:
         return extract_text_from_docx(str(file_path))
     else:
-        print(f"  ⚠️ Unsupported file type: {suffix}")
+        print(f"  Unsupported file type: {suffix}")
         return []
 
 
-# -------------------- Parsing Functions --------------------
+# Parsing functions
 
 def filter_quality(text):
     """Check if text is high quality (not garbled formulas or junk)."""
@@ -318,10 +304,10 @@ def parse_ncert_exemplar(text_blocks):
     return samples
 
 
-# -------------------- Process Files --------------------
+# Process files
 
 print("\n" + "="*60)
-print("📚 EXTRACTING NCERT CONTENT")
+print("EXTRACTING NCERT CONTENT")
 print("="*60 + "\n")
 
 # Process NCERT Textbooks
@@ -330,21 +316,21 @@ if os.path.exists(NCERT_TEXTBOOKS_DIR):
     all_files = list(Path(NCERT_TEXTBOOKS_DIR).rglob("**/*"))
     files = [f for f in all_files if f.is_file() and f.suffix.lower() in ['.pdf', '.docx', '.doc']]
     
-    print(f"📚 Found {len(files)} NCERT textbook files in {NCERT_TEXTBOOKS_DIR}")
+    print(f"Found {len(files)} NCERT textbook files in {NCERT_TEXTBOOKS_DIR}")
     
     for file_path in sorted(files):
         try:
             text_blocks = read_file(file_path)
             samples = parse_ncert_textbook(text_blocks)
             textbook_samples.extend(samples)
-            print(f"  ✓ {file_path.name}: {len(samples)} samples")
+            print(f"  {file_path.name}: {len(samples)} samples")
         except Exception as e:
-            print(f"  ✗ {file_path.name}: {e}")
+            print(f"  FAILED {file_path.name}: {e}")
     
     curriculum_data.extend(textbook_samples)
-    print(f"\n✅ Added {len(textbook_samples)} textbook samples\n")
+    print(f"\nAdded {len(textbook_samples)} textbook samples\n")
 else:
-    print(f"⚠️ Textbooks directory not found: {NCERT_TEXTBOOKS_DIR}\n")
+    print(f"Textbooks directory not found: {NCERT_TEXTBOOKS_DIR}\n")
 
 
 # Process NCERT Exemplar Books
@@ -353,34 +339,32 @@ if os.path.exists(NCERT_EXEMPLAR_DIR):
     all_files = list(Path(NCERT_EXEMPLAR_DIR).rglob("**/*"))
     files = [f for f in all_files if f.is_file() and f.suffix.lower() in ['.pdf', '.docx', '.doc']]
     
-    print(f"📖 Found {len(files)} NCERT Exemplar files in {NCERT_EXEMPLAR_DIR}")
+    print(f"Found {len(files)} NCERT Exemplar files in {NCERT_EXEMPLAR_DIR}")
     
     for file_path in sorted(files):
         try:
             text_blocks = read_file(file_path)
             samples = parse_ncert_exemplar(text_blocks)
             exemplar_samples.extend(samples)
-            print(f"  ✓ {file_path.name}: {len(samples)} samples")
+            print(f"  {file_path.name}: {len(samples)} samples")
         except Exception as e:
-            print(f"  ✗ {file_path.name}: {e}")
+            print(f"  FAILED {file_path.name}: {e}")
     
     curriculum_data.extend(exemplar_samples)
-    print(f"\n✅ Added {len(exemplar_samples)} Exemplar samples\n")
+    print(f"\nAdded {len(exemplar_samples)} Exemplar samples\n")
 else:
-    print(f"⚠️ Exemplar directory not found: {NCERT_EXEMPLAR_DIR}\n")
+    print(f"Exemplar directory not found: {NCERT_EXEMPLAR_DIR}\n")
 
 
-# ============================================================
-# STAGE 3: NCERT - Final 20-30% (Curriculum Learning)
-# ============================================================
+# Stage 3: NCERT, the final 20-30% (curriculum learning)
 
 ncert_total = len(textbook_samples) + len(exemplar_samples)
 
 if ncert_total == 0:
     print("="*60)
-    print("ℹ️ NO NCERT FILES - Curriculum: MetaMath → Orca only")
+    print("NO NCERT FILES - Curriculum: MetaMath -> Orca only")
     print("="*60)
-    print("\n📁 To add NCERT (recommended as final curriculum stage):")
+    print("\nTo add NCERT (recommended as final curriculum stage):")
     print("1. Create folders:")
     print("   /content/drive/MyDrive/ncert_files/textbooks/")
     print("   /content/drive/MyDrive/ncert_files/exemplar/")
@@ -392,7 +376,7 @@ if ncert_total == 0:
     
 else:
     print("="*60)
-    print(f"📚 Stage 3: NCERT (adapt to curriculum style)")
+    print(f"Stage 3: NCERT (adapt to curriculum style)")
     print("="*60)
     
     ncert_all = textbook_samples + exemplar_samples
@@ -410,20 +394,18 @@ else:
     # STAGE 3: Append NCERT at the end (curriculum learning)
     final_data = curriculum_data + upsampled_ncert
     
-    print(f"Upsampled ×{upsample_factor}: {len(upsampled_ncert)} NCERT samples")
+    print(f"Upsampled x{upsample_factor}: {len(upsampled_ncert)} NCERT samples")
     print(f"NCERT ratio: {len(upsampled_ncert)/len(final_data)*100:.1f}%")
-    print(f"\n✅ Total curriculum dataset: {len(final_data)} samples")
-    print(f"   Order: MetaMath → Orca → NCERT")
+    print(f"\nTotal curriculum dataset: {len(final_data)} samples")
+    print(f"   Order: MetaMath -> Orca -> NCERT")
     print("="*60)
 
 
-# ============================================================
-# CELL 6: DEDUPLICATE AND SAVE DATASET
-# ============================================================
+# Cell 6: deduplicate and save the dataset
 
 import json
 
-print(f"\n📊 Total raw samples: {len(final_data)}")
+print(f"\nTotal raw samples: {len(final_data)}")
 
 # Remove duplicates based on input similarity
 seen_inputs = set()
@@ -440,7 +422,7 @@ for item in final_data:
 cleaned_data = [x for x in cleaned_data if len(x["output"]) > 50]
 
 # DO NOT SHUFFLE - Preserve curriculum order!
-print(f"\n⚠️ Preserving curriculum order (NO shuffle)")
+print(f"\nPreserving curriculum order (NO shuffle)")
 print(f"After deduplication: {len(cleaned_data)} samples")
 
 # Save to JSONL
@@ -449,12 +431,10 @@ with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
     for item in cleaned_data:
         f.write(json.dumps(item, ensure_ascii=False) + "\n")
 
-print(f"✓ Dataset saved to: {OUTPUT_FILE}")
+print(f"Dataset saved to: {OUTPUT_FILE}")
 
 
-# ============================================================
-# CELL 7: PREVIEW SAMPLES
-# ============================================================
+# Cell 7: preview samples
 
 print("\n" + "="*60)
 print("SAMPLE PREVIEW")
@@ -467,9 +447,7 @@ for i, sample in enumerate(random.sample(cleaned_data, min(5, len(cleaned_data))
     print(f"OUTPUT: {sample['output'][:300]}...")
 
 
-# ============================================================
-# CELL 8: (OPTIONAL) UPLOAD TO HUGGINGFACE HUB
-# ============================================================
+# Cell 8 (optional): upload to the Hugging Face Hub
 
 # Uncomment and run if you want to upload to HuggingFace
 
@@ -480,4 +458,4 @@ for i, sample in enumerate(random.sample(cleaned_data, min(5, len(cleaned_data))
 # 
 # hf_dataset = Dataset.from_list(cleaned_data)
 # hf_dataset.push_to_hub("YOUR_USERNAME/ncert-math-combined")
-# print("✓ Uploaded to HuggingFace Hub")
+# print("Uploaded to HuggingFace Hub")

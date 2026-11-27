@@ -1,6 +1,4 @@
-# ============================================================
-# Debug Evaluation - See Full Model Outputs
-# ============================================================
+# Debug evaluation: print the full model outputs
 
 !pip install -q unsloth transformers datasets torch
 
@@ -23,7 +21,7 @@ model, tokenizer = FastLanguageModel.from_pretrained(
 )
 
 FastLanguageModel.for_inference(model)
-print(f"✓ Loaded: {MODEL_NAME}\n")
+print(f"Loaded: {MODEL_NAME}\n")
 
 # Load GSM8K
 gsm8k_test = load_dataset("openai/gsm8k", "main", split="test")
@@ -41,8 +39,8 @@ for i in range(5):
     print(f"\n{'='*80}")
     print(f"SAMPLE {i+1}")
     print(f"{'='*80}")
-    print(f"\n📝 Question:\n{question}\n")
-    print(f"✅ Correct Answer: {correct_answer}\n")
+    print(f"\nQuestion:\n{question}\n")
+    print(f"Correct Answer: {correct_answer}\n")
     
     # Try different prompt formats
     
@@ -74,8 +72,8 @@ for i in range(5):
     # Extract answer
     numbers = re.findall(r'[0-9]+\.?[0-9]*', response1)
     extracted = numbers[-1] if numbers else "NONE"
-    print(f"🔍 Extracted Answer: {extracted}")
-    print(f"✓/✗: {'CORRECT' if extracted == correct_answer else 'WRONG'}")
+    print(f"Extracted Answer: {extracted}")
+    print(f"Result: {'CORRECT' if extracted == correct_answer else 'WRONG'}")
     
     print("\n" + "-" * 40)
     print("FORMAT 2: Simple Prompt")
@@ -95,13 +93,13 @@ for i in range(5):
     
     numbers = re.findall(r'[0-9]+\.?[0-9]*', response2)
     extracted = numbers[-1] if numbers else "NONE"
-    print(f"🔍 Extracted Answer: {extracted}")
-    print(f"✓/✗: {'CORRECT' if extracted == correct_answer else 'WRONG'}")
+    print(f"Extracted Answer: {extracted}")
+    print(f"Result: {'CORRECT' if extracted == correct_answer else 'WRONG'}")
     
     print("\n" + "="*80)
     input("Press Enter to see next sample...")
 
-print("\n\n📊 ANALYSIS:")
+print("\n\nANALYSIS:")
 print("Look at the outputs above and check:")
 print("1. Is the model generating coherent solutions?")
 print("2. Is it reaching the correct final answer in the text?")

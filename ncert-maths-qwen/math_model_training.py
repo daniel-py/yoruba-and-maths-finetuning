@@ -1,6 +1,4 @@
-# ============================================================
-# CELL 1: MOUNT GOOGLE DRIVE
-# ============================================================
+# Cell 1: mount Google Drive
 
 from google.colab import drive
 drive.mount('/content/drive')
@@ -8,19 +6,15 @@ drive.mount('/content/drive')
 import os
 DRIVE_OUTPUT_DIR = "/content/drive/MyDrive/ncert_math_qwen_finetune"
 os.makedirs(DRIVE_OUTPUT_DIR, exist_ok=True)
-print(f"✓ Checkpoints will be saved to: {DRIVE_OUTPUT_DIR}")
+print(f"Checkpoints will be saved to: {DRIVE_OUTPUT_DIR}")
 
 
-# ============================================================
-# CELL 2: INSTALL DEPENDENCIES
-# ============================================================
+# Cell 2: install dependencies
 
 !pip install -q unsloth transformers datasets accelerate peft trl bitsandbytes
 
 
-# ============================================================
-# CELL 3: LOAD MATH-SPECIALIZED MODEL & SETUP LORA
-# ============================================================
+# Cell 3: load the maths model and set up LoRA
 
 import torch
 from unsloth import FastLanguageModel
@@ -49,12 +43,10 @@ model = FastLanguageModel.get_peft_model(
     use_gradient_checkpointing="unsloth",
 )
 
-print(f"✓ Loaded {MODEL_NAME}")
+print(f"Loaded {MODEL_NAME}")
 
 
-# ============================================================
-# CELL 4: LOAD & FORMAT DATASET
-# ============================================================
+# Cell 4: load and format the dataset
 
 from datasets import load_dataset
 import json
@@ -73,7 +65,7 @@ with open(DATASET_PATH, "r", encoding="utf-8") as f:
 
 from datasets import Dataset
 dataset = Dataset.from_list(data)
-print(f"✓ Loaded {len(dataset)} samples")
+print(f"Loaded {len(dataset)} samples")
 
 
 # Format for Qwen2.5-Math instruct format
@@ -104,9 +96,7 @@ print("\n--- Sample formatted prompt ---")
 print(dataset[0]["text"][:500])
 
 
-# ============================================================
-# CELL 5: TRAIN THE MODEL
-# ============================================================
+# Cell 5: train the model
 
 from transformers import TrainingArguments
 from trl import SFTTrainer
@@ -144,12 +134,10 @@ trainer.train(resume_from_checkpoint=True)
 # Save final model
 model.save_pretrained(f"{DRIVE_OUTPUT_DIR}/final_model")
 tokenizer.save_pretrained(f"{DRIVE_OUTPUT_DIR}/final_model")
-print(f"✓ Model saved to {DRIVE_OUTPUT_DIR}/final_model")
+print(f"Model saved to {DRIVE_OUTPUT_DIR}/final_model")
 
 
-# ============================================================
-# CELL 6: TEST INFERENCE
-# ============================================================
+# Cell 6: test inference
 
 FastLanguageModel.for_inference(model)
 
@@ -180,16 +168,14 @@ for prompt in test_prompts:
     print("-"*40)
 
 
-# ============================================================
-# CELL 7: (OPTIONAL) MERGE & EXPORT FOR DEPLOYMENT
-# ============================================================
+# Cell 7 (optional): merge and export for deployment
 
 # Uncomment to merge LoRA weights and save full model
 
 # merged_model = model.merge_and_unload()
 # merged_model.save_pretrained(f"{DRIVE_OUTPUT_DIR}/merged_model")
 # tokenizer.save_pretrained(f"{DRIVE_OUTPUT_DIR}/merged_model")
-# print("✓ Merged model saved")
+# print("Merged model saved")
 
 # Export to GGUF for llama.cpp (optional)
 # model.save_pretrained_gguf(f"{DRIVE_OUTPUT_DIR}/gguf", tokenizer, quantization_method="q4_k_m")

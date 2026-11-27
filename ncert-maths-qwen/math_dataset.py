@@ -214,9 +214,7 @@ def build_dataset(target_samples=5000):
     return dataset
 
 
-# ============================================================
-# CELL 2: RUN THIS AFTER THE ABOVE CELL COMPLETES
-# ============================================================
+# Cell 2: run this after the cell above completes
 
 # Run the optimized collector
 dataset = build_dataset(target_samples=5000)

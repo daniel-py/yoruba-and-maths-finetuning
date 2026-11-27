@@ -1,18 +1,12 @@
-# ============================================================
-# Baseline Model Evaluation (Before Fine-tuning)
-# ============================================================
+# Baseline evaluation of the base model, before fine-tuning
 # Test the base Qwen2.5-Math-1.5B-Instruct model on GSM8K
 # to establish baseline performance before fine-tuning
 
-# ============================================================
-# CELL 1: INSTALL DEPENDENCIES
-# ============================================================
+# Cell 1: install dependencies
 
 !pip install -q unsloth transformers datasets torch
 
-# ============================================================
-# CELL 2: LOAD BASE MODEL (NOT FINE-TUNED)
-# ============================================================
+# Cell 2: load the base model (not fine-tuned)
 
 import torch
 from unsloth import FastLanguageModel
@@ -30,21 +24,17 @@ model, tokenizer = FastLanguageModel.from_pretrained(
 )
 
 FastLanguageModel.for_inference(model)
-print(f"✓ Loaded BASE model (no fine-tuning): {MODEL_NAME}")
+print(f"Loaded BASE model (no fine-tuning): {MODEL_NAME}")
 
 
-# ============================================================
-# CELL 3: LOAD GSM8K TEST SET
-# ============================================================
+# Cell 3: load the GSM8K test set
 
 print("Loading GSM8K test set...")
 gsm8k_test = load_dataset("openai/gsm8k", "main", split="test")
-print(f"✓ Loaded {len(gsm8k_test)} test samples")
+print(f"Loaded {len(gsm8k_test)} test samples")
 
 
-# ============================================================
-# CELL 4: EVALUATION FUNCTIONS
-# ============================================================
+# Cell 4: evaluation functions
 
 def extract_final_answer(text):
     """Extract the final numeric answer from model response."""
@@ -109,9 +99,7 @@ def generate_answer(model, tokenizer, question):
     return response
 
 
-# ============================================================
-# CELL 5: RUN BASELINE EVALUATION
-# ============================================================
+# Cell 5: run the baseline evaluation
 
 print("\n" + "="*60)
 print("BASELINE EVALUATION (Before Fine-tuning)")
@@ -150,11 +138,9 @@ for i, example in enumerate(eval_samples):
         continue
 
 baseline_accuracy = correct / total * 100 if total > 0 else 0
-print(f"\n✅ BASELINE GSM8K Accuracy: {baseline_accuracy:.1f}% ({correct}/{total})")
+print(f"\nBASELINE GSM8K Accuracy: {baseline_accuracy:.1f}% ({correct}/{total})")
 
-# ============================================================
-# CELL 6: COMPARISON
-# ============================================================
+# Cell 6: comparison
 
 print("\n" + "="*60)
 print("COMPARISON")
@@ -164,10 +150,10 @@ print(f"FINE-TUNED Model:          44.0% (from your previous run)")
 print(f"\nDifference:                {baseline_accuracy - 44.0:.1f}%")
 
 if baseline_accuracy < 44:
-    print("\n⚠️ ISSUE: Base model is also performing poorly!")
+    print("\nISSUE: Base model is also performing poorly!")
     print("This suggests an evaluation or prompt format problem.")
 elif baseline_accuracy > 60:
-    print("\n⚠️ WARNING: Fine-tuning caused significant degradation!")
+    print("\nWARNING: Fine-tuning caused significant degradation!")
     print("The model forgot its math reasoning during training.")
 else:
-    print("\n✓ Both models performing similarly - evaluation might be the issue.")
+    print("\nBoth models performing similarly - evaluation might be the issue.")
